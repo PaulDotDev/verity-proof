@@ -1,5 +1,7 @@
 # Verity Proof v2 — deployable real-data verification
-**Release candidate / controlled pilot; independent cryptographic and application security review required before sensitive or public use.**
+**Real-data verification release candidate for controlled pilots.**
+
+Validated using actual U.S. Census 2020 population figures: 88,884,977 across three selected states, with an 80-million threshold verified and a 90-million threshold contradicted. See [example source](examples/README.md) and [measured test results](TEST-RESULTS.md). Independent cryptographic and application security review is required before sensitive or public use.
 
 Verity verifies an exact numerical assertion over data committed and signed by an enrolled issuer. It uses Circom constraints, PLONK on BLS12-381, upstream Poseidon parameters and Ed25519 signatures. No AI model, blockchain transaction, external inference service or private-data upload is needed. Unlike v1, the zero-knowledge circuit actually computes the sum of private input rows and constrains the comparison to the signed threshold.
 
@@ -37,7 +39,7 @@ To use real data:
 5. An independent verifier operator enrolls only known public keys in the trust config (schema, issuer, key ID, PEM, validity window, revocation boolean, allowed metric/unit list). Verify identity out of band. Trust file must not be client-supplied.
 6. Verify using the expected claim obtained independently and the packet, with `node cli.mjs verify claim.json packet.json trust.json APPROVED_VKEY_SHA256`.
 
-The public demonstration uses actual U.S. Census Bureau 2020 Table 2 data for California, Texas, New York (88,884,977), imported and attested by a fictional local key holder, **not signed by the Census Bureau**. See examples/README.md. The demo packet is regenerated as required and expires automatically.
+The public demonstration uses actual U.S. Census Bureau 2020 Table 2 data for California, Texas, New York (88,884,977), imported and attested by a locally generated example importer key, **not signed by the Census Bureau**. See examples/README.md. The demo packet is regenerated as required and expires automatically.
 
 ## Deployment
 The verifier API never receives source private keys or raw observations and does not generate proofs. Requires a separately managed pinned verification key and trust registry, 32+ character strong operator API token, per-process 60/minute global request limit, max two concurrent isolated verifiers, 12s verification deadline, 32KiB body limit, no payload logs, no client-controlled URLs or file paths, fail-closed startup, context and signature checks before proof verification. Remote callers must provide an exact expected claim and signed packet. HTTP is local-loopback by default. Container runs as nonroot and requires read-only config.
@@ -66,7 +68,7 @@ See openapi.yaml. Docker Compose offers local port binding, resource caps, non-r
 - Pin and scan container base image digest and dependency lock; enforce TLS through a private network/reverse proxy and managed identity, authorization per tenant/source, distributed rate limiting, rotation, revocation reload/change control, monitoring without sensitive payloads, and disaster recovery. Current API is a single-operator/tenant verifier; not a multi-tenant SaaS.
 - Review source authenticity separately, completeness/selection and units. Validate issuer key control and attestation statement definition. External issuer integrations and signed document provenance need independent verification. No live production deployment authorized or performed.
 - Perform independent protocol review, load, resource-exhaustion, side-channel, malformed packet/fuzzing, SRS and key provenance tests. The proving process holds private rows in memory; consider secure execution, process isolation, confidential-data policies and memory management. Do not point the demo trust registry at real sensitive data.
-- Sampura research scope is a new labeled judge dataset, not the verifier alone. No claim of demonstrated model headroom. Need pre-registered blind matched-case judge benchmark, independent review, controls with authentic but false/mismatched source and separate labels, evaluation cost budget; disclose previous related proposal and no double funding.
+- Verification results are implementation tests, not an AI judge benchmark. Any model evaluation requires an independent labeled dataset, blind matched comparisons, appropriate controls, and measured accuracy and abstention.
 
 ## Primary references
 - [snarkjs upstream docs and public ceremony](https://github.com/iden3/snarkjs/blob/master/README.md)
