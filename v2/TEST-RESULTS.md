@@ -1,0 +1,10 @@
+# Release candidate verification — December 28, 2026
+
+- Official BLS12-381 2^14 prepared Powers of Tau file: BLAKE2b-512 digest matches the hash from the snarkjs upstream documentation. Full snarkjs ceremony transcript verification returned `Powers of Tau Ok!`.
+- BLS12-381 circuit compiled successfully: 7,243 R1CS constraints, 12,976 PLONK constraints, five public inputs, 33 private inputs. Release verification-key SHA-256: `dea28b7c42797ea429f4c64061073c245775aa6989c8efd83163b5a903bbfa7c`.
+- Real-data example: three public 2020 U.S. Census resident population figures independently sum to 88,884,977. Local-importer-signed proof verifies the 80M threshold; separately generated proof contradicts 90M. The Census Bureau did not sign the example packet.
+- Actual proof generation measured ~20 seconds for the public three-row sample in this environment; serialized proof packet ~3.5 KB. The 32-row maximum-value boundary proof also verified.
+- Node 24.24.0 full integration test passed: source parser bounds and duplicate IDs, positive and negative proofs, 32-row numeric boundary, malformed proofs, result-bit tamper, signature/root tamper, scope mismatch, absent evidence, untrusted and revoked issuer, expiry, wrong verification-key pin, real local HTTP verification, unauthorized request, body limit, unexpected envelope field. Test runner exit 0; approximately 66 seconds. A Node listener warning appeared at test-runner shutdown; proof workers are isolated/terminated by the verifier server, and the CLI explicitly exits. Further load testing is required.
+- CLI key generation and real proof issuance verified; independent CLI verification with release pin completed with exit 0.
+- npm audit --omit=dev reported 0 known vulnerabilities on installed dependency graph at check time. This is not an independent cryptographic or security audit.
+- No live server deployed, no private records used, and no actual AI judge accuracy measured. Docker runtime unavailable, so container configuration was not executed. Verify the production acceptance gates in README.md before sensitive use.
