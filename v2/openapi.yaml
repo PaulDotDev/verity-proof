@@ -1,0 +1,62 @@
+openapi: 3.1.0
+info:
+  title: Verity Proof Verifier
+  version: 2.0.0
+  description: Verify a signed and committed unsigned-integer-sum claim. No private records are accepted.
+paths:
+  /healthz:
+    get:
+      responses:
+        '200': {description: Ready}
+  /v2/verify:
+    post:
+      security: [{bearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [claim, packet]
+              properties:
+                claim:
+                  type: object
+                  additionalProperties: false
+                  required: [issuer,metric,unit,start,end,batch,source_ref,rows,threshold]
+                  properties:
+                    issuer: {type: string, maxLength: 128}
+                    metric: {type: string, maxLength: 128}
+                    unit: {type: string, maxLength: 128}
+                    start: {type: string, format: date}
+                    end: {type: string, format: date}
+                    batch: {type: string, maxLength: 128}
+                    source_ref: {type: string, maxLength: 512}
+                    rows: {type: integer, minimum: 1, maximum: 32}
+                    threshold: {type: string, pattern: '^(0|[1-9][0-9]{0,11})$'}
+                packet:
+                  type: [object, 'null']
+                  description: Signed manifest, sixty-four byte Ed25519 signature in base64url, result bit and PLONK proof.
+      responses:
+        '200':
+          description: A verdict relative to authenticated evidence, not absolute truth.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [verdict, reason, meaning]
+                properties:
+                  verdict:
+                    type: string
+                    enum: [VERIFIED, CONTRADICTED, INVALID_EVIDENCE, INSUFFICIENT_EVIDENCE, CONTEXT_MISMATCH, STALE_EVIDENCE, UNTRUSTED_SOURCE]
+                  reason: {type: string}
+                  meaning: {type: string}
+        '400': {description: Invalid envelope}
+        '401': {description: Unauthorized}
+        '413': {description: Request too large}
+        '415': {description: JSON required}
+        '429': {description: Busy}
+        '503': {description: Verification unavailable}
+components:
+  securitySchemes:
+    bearer: {type: http, scheme: bearer}
