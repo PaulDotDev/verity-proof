@@ -8,6 +8,8 @@ The current implementation is a functional release candidate for controlled real
 
 ## Evidence retrieval for publications and quotations
 
+[Try the public Evidence Explorer](https://verity-proof-explorer.heartylime65536.chatgpt.site) — browser-local, no account needed, with live Federal Register discovery, real NASA examples, local text input and integrity receipts. The public browser explorer is separate from the private Python indexing engine and numerical ZK verifier; it does not expose their server or store visitor text.
+
 The [text evidence engine](evidence/README.md) adds public source discovery, verified Federal Register metadata and GPO publication ingestion, NASA PDF ingestion, local text and authorized PDF import, persistent passage and exact quotation search, chronology and counter-evidence, and independently checkable SHA-256 Merkle inclusion receipts. It is separate from the numerical PLONK verifier: cryptographic integrity is not automatic truth or speaker attribution.
 
 Two real NASA records were tested: a pre-event Federal Register notice and the subsequently published meeting minutes. The engine found their exact wording, correctly withheld confirmation before the event, rejected altered wording within the indexed corpus, and validated receipt integrity. A 10,000-document generated capacity test indexed 26.1 million characters; the exact quotation and lexical retrieval succeeded. See [the measured results, use instructions and limitations](evidence/README.md).
