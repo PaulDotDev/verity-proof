@@ -1,0 +1,7 @@
+Verified on Python 3.12.16 / cryptography 50.0.0.
+Fresh fixture generation: 24/24 expected reference verdicts matched.
+Independent CLI recheck of persisted evidence: 24/24 matched in 8.00 seconds (sum of verification durations).
+4 verified, 4 contradicted, 2 insufficient evidence, 10 invalid evidence, 3 context mismatch, 1 untrusted source.
+8 unit tests passed (including non-disclosure, invalid witness, malicious trusted issuer limitation, and bounded input checks).
+HTML report script passed Node syntax check and a minimal DOM harness test: 24 entries, 4 contradicted after filter, 24 after reset. No visual browser check: installed Chromium binary unavailable.
+These are synthetic implementation checks, not results of a security audit or AI judge performance study. No paid model calls or real records.
