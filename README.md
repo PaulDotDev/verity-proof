@@ -6,6 +6,12 @@ Verity enables an organization to prove that a numerical assertion follows from 
 
 The current implementation is a functional release candidate for controlled real-data pilots. It includes a local data-ingestion and proving CLI, an authenticated verification API, reproducible proof infrastructure and a tested public-data example. No generative AI, blockchain or external inference service is required.
 
+## Evidence retrieval for publications and quotations
+
+The [text evidence engine](evidence/README.md) adds public source discovery, verified Federal Register metadata and GPO publication ingestion, NASA PDF ingestion, local text and authorized PDF import, persistent passage and exact quotation search, chronology and counter-evidence, and independently checkable SHA-256 Merkle inclusion receipts. It is separate from the numerical PLONK verifier: cryptographic integrity is not automatic truth or speaker attribution.
+
+Two real NASA records were tested: a pre-event Federal Register notice and the subsequently published meeting minutes. The engine found their exact wording, correctly withheld confirmation before the event, rejected altered wording within the indexed corpus, and validated receipt integrity. A 10,000-document generated capacity test indexed 26.1 million characters; the exact quotation and lexical retrieval succeeded. See [the measured results, use instructions and limitations](evidence/README.md).
+
 ## Real-data validation
 
 The included [CSV extract](v2/examples/census-2020.csv) is drawn from the [U.S. Census Bureau's 2020 apportionment population table](https://www2.census.gov/programs-surveys/decennial/2020/data/apportionment/apportionment-2020-table02.pdf), with resident population as of April 1, 2020.
@@ -75,7 +81,7 @@ For your own data, read [issuer onboarding and CSV format](v2/README.md#real-sou
 
 This version verifies a single aggregate threshold over 1–32 private unsigned 32-bit integer observations per signed batch. It commits the ordered numeric values; it does not cryptographically bind original file bytes or individual row IDs. Multiple batches may be verified independently, but private cross-batch aggregation is not implemented.
 
-Cryptographic validity is not a universal truth detector: a malicious or compromised trusted issuer could sign inaccurate source data. Missing evidence is not proof of falsehood. Unstructured text, images, video and arbitrary news claims are not supported. No frontier-model accuracy or headroom has been measured.
+Cryptographic validity is not a universal truth detector: a malicious or compromised trusted issuer could sign inaccurate source data. Missing evidence is not proof of falsehood. The numerical ZK circuit does not support unstructured text, images, video or arbitrary news claims. The separate text evidence engine retrieves and validates passages; it does not prove arbitrary claims. No frontier-model accuracy or headroom has been measured.
 
 The local CLI and HTTP verification tests have passed. The Docker/Compose configuration is supplied but has not been exercised in a container runtime. No public service is deployed, and the circuit and application have not undergone independent security review. Before sensitive or public deployment, complete the [production acceptance gates](v2/README.md#production-acceptance-gates-do-not-skip), including key custody, source governance, TLS, access controls, load testing and independent cryptographic review.
 

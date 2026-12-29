@@ -1,0 +1,5 @@
+# Local evidence databases and bytecode
+*.sqlite*
+*.db*
+__pycache__/
+*.pyc
