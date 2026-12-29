@@ -1,0 +1,5 @@
+# Real public-data demonstration
+Source: U.S. Census Bureau, 2020 Census apportionment Table 2 (resident population on April 1, 2020): https://www2.census.gov/programs-surveys/decennial/2020/data/apportionment/apportionment-2020-table02.pdf
+California 39,538,223; Texas 29,145,505; New York 20,201,249. Sum: 88,884,977.
+The CSV is a manually selected three-row extract, not the full table. The local example importer signs the committed extract; it is NOT a Census Bureau signature. Verify the underlying source independently before trusting it. The generated packet establishes a statement about the committed values only. It does not prove the PDF publisher's signature, complete table coverage, row identities, or truth in the world. No source network calls are made by the prover/verifier.
+Run `node scripts/demo-public.mjs` after building proving artifacts to generate fresh 24-hour public demo packets and trust registry. Raw numbers are already public; the proof format also works with private numeric inputs kept at the issuer.
