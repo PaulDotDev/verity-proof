@@ -34,7 +34,7 @@ Two independently generated proofs were tested against these values:
 
 The local importer signs the three-row extract, not the Census Bureau itself. The original table remains available for independent verification. The proof confirms the arithmetic and threshold comparison over the committed values, not the authenticity of the original PDF or completeness of the table.
 
-**Measured results:** Official ceremony digest and transcript verified; BLS12-381 circuit compiled; real-data threshold tests, maximum 32-row numeric boundary, malformed/tampered proof rejection, issuer revocation, expiration, scope checks and live local HTTP integration all passed. The three-row proof took approximately 20 seconds and the packet was approximately 3.5 KB on the test environment. [Full test results](v2/TEST-RESULTS.md).
+**Measured results:** Official ceremony digest and transcript verified; BLS12-381 circuit compiled; real-data threshold tests, maximum 32-row numeric boundary, malformed/tampered proof rejection, issuer revocation, expiration, scope checks and live local HTTP integration all passed. The three-row proof took approximately 20 seconds and the packet was approximately 3.5 KB on the test environment. [Baseline test results](v2/TEST-RESULTS.md). The [extended validation](v2/validation/README.md) also passed four actual PLONK proofs covering all 52 Census areas in independent 32- and 20-row batches, including exact-threshold and one-above comparisons, mutated proofs and 11 rejected circuit witnesses.
 
 ## How it works
 
