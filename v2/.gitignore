@@ -1,0 +1,13 @@
+node_modules/
+circuit/generated/
+artifacts/*
+!artifacts/verification_key.json
+!artifacts/HASHES.txt
+*.pem
+.env
+examples/trust.json
+examples/packet.json
+examples/false-packet.json
+examples/false-claim.json
+*.ptau
+*.wtns
