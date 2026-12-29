@@ -1,4 +1,6 @@
 # Verity Proof — evidence-grounded AI judgment
+
+> **Current real-data edition:** [Verity Proof v2](v2/README.md) uses a BLS12-381 PLONK circuit, local CSV ingestion, pinned source signatures, and a deployable verification API. Read its acceptance gates and [test results](v2/TEST-RESULTS.md) before sensitive use. The Python code below is retained solely as the original unaudited educational prototype.
 **Experimental research prototype • fully synthetic • offline verification**
 
 ## What it demonstrates
