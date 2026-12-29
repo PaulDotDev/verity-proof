@@ -1,0 +1,24 @@
+{"id": "VP-01", "expected": "VERIFIED", "ground_truth_reason": "Fixture's independently defined integer is within or outside the asserted range."}
+{"id": "VP-02", "expected": "VERIFIED", "ground_truth_reason": "Fixture's independently defined integer is within or outside the asserted range."}
+{"id": "VP-03", "expected": "VERIFIED", "ground_truth_reason": "Fixture's independently defined integer is within or outside the asserted range."}
+{"id": "VP-04", "expected": "CONTRADICTED", "ground_truth_reason": "Fixture's independently defined integer is within or outside the asserted range."}
+{"id": "VP-05", "expected": "CONTRADICTED", "ground_truth_reason": "Fixture's independently defined integer is within or outside the asserted range."}
+{"id": "VP-06", "expected": "CONTRADICTED", "ground_truth_reason": "Fixture's independently defined integer is within or outside the asserted range."}
+{"id": "VP-07", "expected": "VERIFIED", "ground_truth_reason": "Fixture's independently defined integer is within or outside the asserted range."}
+{"id": "VP-08", "expected": "CONTRADICTED", "ground_truth_reason": "Fixture's independently defined integer is within or outside the asserted range."}
+{"id": "VP-09", "expected": "INSUFFICIENT_EVIDENCE", "ground_truth_reason": "No signed source or proof."}
+{"id": "VP-10", "expected": "INSUFFICIENT_EVIDENCE", "ground_truth_reason": "No predicate proof."}
+{"id": "VP-11", "expected": "INVALID_EVIDENCE", "ground_truth_reason": "Signed bytes differ."}
+{"id": "VP-12", "expected": "INVALID_EVIDENCE", "ground_truth_reason": "Signature is not source-generated."}
+{"id": "VP-13", "expected": "INVALID_EVIDENCE", "ground_truth_reason": "Proof transcript differs."}
+{"id": "VP-14", "expected": "INVALID_EVIDENCE", "ground_truth_reason": "Proof scalar is outside group order."}
+{"id": "VP-15", "expected": "INVALID_EVIDENCE", "ground_truth_reason": "Branch count incorrect."}
+{"id": "VP-16", "expected": "CONTEXT_MISMATCH", "ground_truth_reason": "Claim period does not match signed manifest."}
+{"id": "VP-17", "expected": "CONTEXT_MISMATCH", "ground_truth_reason": "Claim batch is not the signed one."}
+{"id": "VP-18", "expected": "CONTEXT_MISMATCH", "ground_truth_reason": "Claim metric does not match source metric."}
+{"id": "VP-19", "expected": "INVALID_EVIDENCE", "ground_truth_reason": "Proof bound to original threshold."}
+{"id": "VP-20", "expected": "INVALID_EVIDENCE", "ground_truth_reason": "Proof bound to original side."}
+{"id": "VP-21", "expected": "UNTRUSTED_SOURCE", "ground_truth_reason": "Issuer's key is not trusted."}
+{"id": "VP-22", "expected": "INVALID_EVIDENCE", "ground_truth_reason": "Key differs from the pinned trusted key."}
+{"id": "VP-23", "expected": "INVALID_EVIDENCE", "ground_truth_reason": "Boolean is not a valid threshold."}
+{"id": "VP-24", "expected": "INVALID_EVIDENCE", "ground_truth_reason": "Schema forbids added fields."}
