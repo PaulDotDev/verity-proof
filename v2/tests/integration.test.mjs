@@ -1,0 +1,61 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,writeFileSync,readFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {spawn} from 'node:child_process';
+import {createServer} from 'node:net';
+import {generateIssuer,parseCsv,issueProof,loadTrust,loadVKey,verifyPacket,sha256File,MAX_VALUE} from '../lib/core.mjs';
+const copy=structuredClone;
+test('real-data source, valid/false ZK proofs, adversarial checks and authenticated HTTP endpoint',{timeout:180000},async()=>{
+ const claim=JSON.parse(readFileSync('examples/claim.json')), values=parseCsv(readFileSync('examples/census-2020.csv','utf8'));
+ assert.equal(values.reduce((a,b)=>a+b,0n),88884977n);
+ assert.throws(()=>parseCsv('record_id,value\nA,1\nA,2'));
+ assert.throws(()=>parseCsv('record_id,value\nA,-1'));
+ assert.throws(()=>parseCsv('record_id,value\nA,4294967296'));
+ assert.throws(()=>parseCsv('record_id,value\n'+Array.from({length:33},(_,i)=>'x'+i+',1').join('\n')));
+ const keys=generateIssuer(),now=new Date(),id='test-key';
+ const reg={schema:'verity-trust-v2',keys:[{issuer:claim.issuer,key_id:id,public_key_pem:keys.publicPem,not_before:new Date(now.getTime()-86400000).toISOString(),not_after:new Date(now.getTime()+3*86400000).toISOString(),revoked:false,allowed:[{metric:claim.metric,unit:claim.unit}]}]};
+ const trust=loadTrust(reg),vhash=sha256File('artifacts/verification_key.json'),vk=loadVKey(undefined,vhash);
+ assert.throws(()=>loadVKey(undefined,'0'.repeat(64)));
+ const proofArgs={privatePem:keys.privatePem,keyId:id,now};
+ const packet=await issueProof({claim,values,...proofArgs});
+ assert.equal(packet.meets,1);
+ assert.equal((await verifyPacket({claim,packet},trust,vk)).verdict,'VERIFIED');
+ assert.equal(Object.keys(packet).sort().join(','),'manifest,meets,proof,signature');
+ assert.ok(!JSON.stringify(packet).includes('"values"'));
+ assert.ok(!JSON.stringify(packet).includes('"salt"'));
+ const falseClaim={...claim,threshold:'90000000'};
+ const falsePacket=await issueProof({claim:falseClaim,values,...proofArgs});
+ assert.equal(falsePacket.meets,0);assert.equal((await verifyPacket({claim:falseClaim,packet:falsePacket},trust,vk)).verdict,'CONTRADICTED');
+ // Circuit boundary: 32 maximum unsigned uint32 values; exact threshold on the sum.
+ const maxClaim={...claim,batch:'bounds-32',rows:32,threshold:(32n*MAX_VALUE).toString()};
+ const maxProof=await issueProof({claim:maxClaim,values:Array(32).fill(MAX_VALUE),...proofArgs});
+ assert.equal((await verifyPacket({claim:maxClaim,packet:maxProof},trust,vk)).verdict,'VERIFIED');
+ const bad=copy(packet);bad.meets=0;assert.equal((await verifyPacket({claim,packet:bad},trust,vk)).verdict,'INVALID_EVIDENCE');
+ const badSig=copy(packet);badSig.signature='A'.repeat(86);assert.equal((await verifyPacket({claim,packet:badSig},trust,vk)).verdict,'INVALID_EVIDENCE');
+ const badRoot=copy(packet);badRoot.manifest.root='1';assert.equal((await verifyPacket({claim,packet:badRoot},trust,vk)).verdict,'INVALID_EVIDENCE');
+ const badScalar=copy(packet);badScalar.proof.eval_a='9'.repeat(800);assert.equal((await verifyPacket({claim,packet:badScalar},trust,vk)).verdict,'INVALID_EVIDENCE');
+ assert.equal((await verifyPacket({claim:{...claim,batch:'other'},packet},trust,vk)).verdict,'CONTEXT_MISMATCH');
+ assert.equal((await verifyPacket({claim:falseClaim,packet},trust,vk)).verdict,'CONTEXT_MISMATCH');
+ assert.equal((await verifyPacket({claim,packet:null},trust,vk)).verdict,'INSUFFICIENT_EVIDENCE');
+ assert.equal((await verifyPacket({claim,packet:{...packet,proof:null}},trust,vk)).verdict,'INSUFFICIENT_EVIDENCE');
+ assert.equal((await verifyPacket({claim,packet},new Map(),vk)).verdict,'UNTRUSTED_SOURCE');
+ const revoked=copy(reg);revoked.keys[0].revoked=true;assert.equal((await verifyPacket({claim,packet},loadTrust(revoked),vk)).verdict,'UNTRUSTED_SOURCE');
+ assert.equal((await verifyPacket({claim,packet},trust,vk,{now:new Date(now.getTime()+25*3600000)})).verdict,'STALE_EVIDENCE');
+ const tmp=mkdtempSync(join(tmpdir(),'verity-api-'));writeFileSync(join(tmp,'trust.json'),JSON.stringify(reg));
+ const net=createServer();await new Promise(r=>net.listen(0,'127.0.0.1',r));const port=net.address().port;await new Promise(r=>net.close(r));
+ const token='test-authorization-secret-0123456789';
+ const server=spawn(process.execPath,['server.mjs'],{env:{...process.env,VERITY_TRUST_FILE:join(tmp,'trust.json'),VERITY_VKEY_SHA256:vhash,VERITY_API_TOKEN:token,PORT:String(port)},stdio:['ignore','pipe','pipe']});
+ const base='http://127.0.0.1:'+port;let alive=false;
+ try{
+   for(let i=0;i<50;i++){try{alive=(await fetch(base+'/healthz')).ok;if(alive)break}catch{}await new Promise(r=>setTimeout(r,100));}
+   assert.ok(alive,'server ready');
+   let r=await fetch(base+'/v2/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({claim,packet})});assert.equal(r.status,401);
+   const headers={'Content-Type':'application/json',Authorization:'Bearer '+token};r=await fetch(base+'/v2/verify',{method:'POST',headers,body:JSON.stringify({claim,packet})});assert.equal(r.status,200);assert.equal((await r.json()).verdict,'VERIFIED');
+   r=await fetch(base+'/v2/verify',{method:'POST',headers,body:JSON.stringify({claim,packet:falsePacket})});assert.equal((await r.json()).verdict,'CONTEXT_MISMATCH');
+   r=await fetch(base+'/v2/verify',{method:'POST',headers,body:JSON.stringify({claim:'x'.repeat(40000),packet:null})});assert.equal(r.status,413);
+   r=await fetch(base+'/v2/verify',{method:'POST',headers,body:JSON.stringify({claim,packet:falsePacket,privateValues:values.map(String)})});assert.equal(r.status,400);
+   console.log('Passed: real Census proof + contradiction, 32-row boundary, 10 evidence/trust checks, strict CSV checks, auth/body limits and real HTTP verification.');
+ }finally{server.kill('SIGTERM');rmSync(tmp,{recursive:true,force:true});}
+});

@@ -1,39 +1,97 @@
-# Verity Proof — evidence-grounded AI judgment
-**Experimental research prototype • fully synthetic • offline verification**
+# Verity Proof
 
-## What it demonstrates
-A fictional research registry records how many of seven independent data quality checks completed. It can sign a commitment to that integer and prove a threshold (for example, “at least 5 passed”) without releasing the exact count or its commitment opening. A reviewer verifies the attestation against a separately pinned key, checks source, metric, period and batch, then checks a zero-knowledge proof. No generative model is needed for the deterministic reference verdict.
+**Cryptographic evidence verification for real-world numerical claims.**
 
-The six verdicts are **VERIFIED** (proof supports), **CONTRADICTED** (proof proves the complement), **UNTRUSTED_SOURCE** (issuer absent from trust registry), **CONTEXT_MISMATCH** (wrong source scope), **INSUFFICIENT_EVIDENCE** (missing attestation/proof), and **INVALID_EVIDENCE** (signature, proof or format rejected). Missing evidence is not a proof that a claim is false. Verified means only that the specific predicate follows from the authenticated commitment; not that the source was honest.
+Verity enables an organization to prove that a numerical assertion follows from an authenticated dataset without disclosing the underlying records to the verifier. It combines zero-knowledge proofs (PLONK on BLS12-381), Circom arithmetic constraints, salted Poseidon commitments and Ed25519 source signatures.
 
-## Quick start
-Requirements: Python 3.11+ and the cryptography package (tested with Python and cryptography 50.0.0). Create a virtual environment, install `pip install -r requirements.txt`, then:
+The current implementation is a functional release candidate for controlled real-data pilots. It includes a local data-ingestion and proving CLI, an authenticated verification API, reproducible proof infrastructure and a tested public-data example. No generative AI, blockchain or external inference service is required.
+
+## Real-data validation
+
+The included [CSV extract](v2/examples/census-2020.csv) is drawn from the [U.S. Census Bureau's 2020 apportionment population table](https://www2.census.gov/programs-surveys/decennial/2020/data/apportionment/apportionment-2020-table02.pdf), with resident population as of April 1, 2020.
+
+| State | Resident population |
+| --- | ---: |
+| California | 39,538,223 |
+| Texas | 29,145,505 |
+| New York | 20,201,249 |
+| **Total** | **88,884,977** |
+
+Two independently generated proofs were tested against these values:
+
+| Claim | Verified result |
+| --- | --- |
+| Combined population is at least 80,000,000 | `VERIFIED` |
+| Combined population is at least 90,000,000 | `CONTRADICTED` |
+
+The local importer signs the three-row extract, not the Census Bureau itself. The original table remains available for independent verification. The proof confirms the arithmetic and threshold comparison over the committed values, not the authenticity of the original PDF or completeness of the table.
+
+**Measured results:** Official ceremony digest and transcript verified; BLS12-381 circuit compiled; real-data threshold tests, maximum 32-row numeric boundary, malformed/tampered proof rejection, issuer revocation, expiration, scope checks and live local HTTP integration all passed. The three-row proof took approximately 20 seconds and the packet was approximately 3.5 KB on the test environment. [Full test results](v2/TEST-RESULTS.md).
+
+## How it works
+
+1. **Ingest** authorized data from a local CSV, using explicit units, unique record identifiers and a scoped claim.
+2. **Commit and prove** the sum and threshold comparison inside a zero-knowledge circuit. The issuer retains the source values and private key.
+3. **Attest** the commitment, metric, unit, period, batch, threshold, source reference and validity window with an enrolled issuer's signature.
+4. **Verify** the proof against a pinned verification key, independent claim and trusted issuer registry.
+5. **Return** a deterministic verdict with a reason, without receiving the raw observations.
+
+| Verdict | Meaning |
+| --- | --- |
+| `VERIFIED` | Valid evidence establishes the stated predicate. |
+| `CONTRADICTED` | Valid evidence establishes the complement. |
+| `INSUFFICIENT_EVIDENCE` | Required evidence is absent. |
+| `INVALID_EVIDENCE` | Signature, proof or format is invalid. |
+| `CONTEXT_MISMATCH` | Evidence describes a different claim. |
+| `UNTRUSTED_SOURCE` | Issuer/key is not authorized or trusted. |
+| `STALE_EVIDENCE` | Evidence is expired or issued outside the allowed time. |
+
+## Run locally
+
+Requires Node.js 24+, curl, a POSIX shell, and GNU checksum utilities (or equivalents).
+
+```bash
+cd v2
+npm ci --ignore-scripts
+bash scripts/setup.sh
+npm test
+node scripts/demo-public.mjs
+node cli.mjs verify examples/claim.json examples/packet.json examples/trust.json \
+  "$(sha256sum artifacts/verification_key.json | cut -d' ' -f1)"
 ```
-python demo.py --verify
-python -m unittest -v
-```
-The included sample files are independently verifiable, with a public trust registry, 24 cases and separate labels. Open `sample/report.html` for a filterable, offline visualization of the measured verification run. It is not a live cryptographic verifier. To generate fresh artifacts with new fictional source keys and randomness:
-```
-python demo.py --out fresh-sample
-python demo.py --out fresh-sample --verify
-```
-The signing key and witnesses aren't exported. Reproducibility is of semantics and test expectations, not byte-for-byte random proofs.
-The external verifier must obtain public keys from a trusted registry; the bundled registry is only for these fictional fixtures.
 
-## Protocol
-Use the RFC 7919 ffdhe3072 prime modulus p and q=(p−1)/2, g=2, order-q subgroup. Derive h by hash-to-quadratic-residue with a domain-separated SHAKE256 input; no discrete logarithm between g and h is deliberately known. For x in {0,...,7}, sample r uniformly modulo q, commit C=g^x h^r mod p. The Ed25519 source signature binds the commitment and the claim scope (source, metric, period, batch, domain and version).
-For a threshold k, the support set is S={k,...,7}; the contradiction set is its complement. Prove knowledge of r for at least one Y_v=C/g^v=h^r among v in S. For simulated branches choose e_i,z_i uniformly, set T_i=h^z_i / Y_i^e_i; on the real branch choose a random nonce w and T_j=h^w. Derive a transcript challenge E via SHAKE256 including the signed statement, exact scoped claim, side, version and all T_i. Set e_j=E−sum(other e_i) modulo q and z_j=w+e_j*r modulo q. Verify by reconstructing T, checking scalar bounds, subgroup membership and summed challenge. A commitment is hiding with fresh r; soundness is computational (discrete log hardness and Fiat–Shamir random-oracle assumptions). Predicate necessarily leaks the threshold outcome. Range membership discloses no exact value beyond logical inference from the predicate. Repeated overlapping threshold queries can disclose the integer: a production system needs query policies and privacy analysis.
-The implementation is pedagogical and unaudited, uses Python's non-constant-time integer arithmetic, bounds the count domain, and does not implement an interoperable standard proof format. A production implementation must use reviewed proof tooling, independent security review, trusted issuer onboarding, revocation, timestamp/replay policies, canonical schema controls, rate limits and source-quality governance.
+The setup script downloads and verifies the upstream public BLS12-381 ceremony, compiles the circuit and derives the proving artifacts. The example command issues a fresh proof from the Census extract.
 
-## Dataset-oriented research direction
-The grant opportunity funds new evaluation datasets, not a generic verifier product. The pilot labels are independent synthetic fixture expectations; they test verifier implementation, not AI performance. No frontier model was assessed. A next stage could produce new, evidence-grounded cases from safe simulated research data pipelines, using actual reasoned model outputs and source attestations rather than hand-editing all outputs. Assess true positives/negatives, unsupported assertions and context-binding errors, then measure blind judge accuracy/headroom, calibration, and abstention separately, with independent review of ambiguous examples. Compare prose-only, provenance-only, and proof-backed verification using matched inputs; avoid exposing private witness data or label leakage. Scope exact claims; establish expert review and novelty against existing benchmarks; preregister acceptance criteria. Report limitations and all evaluation failures.
-A valid signed proof from a dishonest issuer is explicitly a negative control for ground-truth inference (see test). Cryptographic evidence can strengthen source-relative truth, not act as an oracle for arbitrary real-world information.
+For your own data, read [issuer onboarding and CSV format](v2/README.md#real-source-onboarding). Run the [verification service](v2/README.md#deployment) with an independently enrolled trust registry and API token. The [OpenAPI specification](v2/openapi.yaml) describes the HTTP interface.
 
-No overlap with costs funded by another grant: disclose any related Research Pipeline Checks application and keep scopes separate. No personal data, private issuer keys, external network calls, blockchain transaction, or paid API are needed for this demonstration. Any submission, identity disclosure, hosting or spending needs separate approval.
+## Potential applications
 
-## Research references
-- NIST: [Zero-Knowledge Proofs](https://csrc.nist.gov/Projects/pec/zkproof)
-- RFC 7919 Appendix A.2: [FFDHE group](https://datatracker.ietf.org/doc/html/rfc7919#appendix-A.2)
-- RFC 8032: [Ed25519](https://www.rfc-editor.org/rfc/rfc8032)
-- Cramer, Damgård, Schoenmakers (CRYPTO '94): [proofs of partial knowledge](https://berry.win.tue.nl/papers/crypto94.pdf)
-- [Sampura Research Alignment Judge Index and RFP](https://sampura.org/leaderboard/) — application deadline Jan 11, 2027, 23:59 UTC. Individual applications accepted; no award promised. AI assistance permitted, but proposal must reflect applicant input. Confirm private CV submission, dataset license, funding timing and contract gates before submitting.
+- Privacy-preserving financial and inventory threshold reporting, with declared nonnegative integer or fixed-point units.
+- Evidence-backed research and quality-assurance metrics.
+- Verification of numerical assertions made by AI systems, rather than relying on the model's confidence or prose.
+- Independent checks of public statistics against a defined source and scope.
+
+## Scope and deployment status
+
+This version verifies a single aggregate threshold over 1–32 private unsigned 32-bit integer observations per signed batch. It commits the ordered numeric values; it does not cryptographically bind original file bytes or individual row IDs. Multiple batches may be verified independently, but private cross-batch aggregation is not implemented.
+
+Cryptographic validity is not a universal truth detector: a malicious or compromised trusted issuer could sign inaccurate source data. Missing evidence is not proof of falsehood. Unstructured text, images, video and arbitrary news claims are not supported. No frontier-model accuracy or headroom has been measured.
+
+The local CLI and HTTP verification tests have passed. The Docker/Compose configuration is supplied but has not been exercised in a container runtime. No public service is deployed, and the circuit and application have not undergone independent security review. Before sensitive or public deployment, complete the [production acceptance gates](v2/README.md#production-acceptance-gates-do-not-skip), including key custody, source governance, TLS, access controls, load testing and independent cryptographic review.
+
+## Repository guide
+
+- [Implementation, setup and deployment](v2/README.md)
+- [Real source and example](v2/examples/README.md)
+- [Release candidate verification report](v2/TEST-RESULTS.md)
+- [Zero-knowledge circuit](v2/circuit/batch.circom)
+- [API contract](v2/openapi.yaml)
+- [Integration tests](v2/tests/integration.test.mjs)
+- [Historical v1 regression fixtures](sample/README.md): retained for reproducibility; separate from the current real-data implementation.
+
+## Technical references
+
+- [snarkjs](https://github.com/iden3/snarkjs)
+- [Circom](https://docs.circom.io/)
+- [NIST Zero-Knowledge Proofs](https://csrc.nist.gov/Projects/pec/zkproof)
+- [RFC 8032: Ed25519](https://www.rfc-editor.org/rfc/rfc8032)
